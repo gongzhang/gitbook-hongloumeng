@@ -1,0 +1,12 @@
+/* Relative sizes preserve the reader's font and size controls. */
+:root { color-scheme: light dark; }
+body { margin: 0; padding: 0; }
+p { margin: 0; text-indent: 2em; }
+p + p { margin-top: 0.35em; }
+h1 { font-size: 1.4em; font-weight: normal; text-align: center; margin: 1.5em 0; line-height: 1.5; }
+.commentary { color: #a83226; font-size: 0.85em; font-style: normal; font-weight: normal; }
+blockquote { margin: 1em 0 1em 1em; padding: 0; }
+blockquote p { text-indent: 0; }
+@media (prefers-color-scheme: dark) {
+  .commentary { color: #ef9989; }
+}

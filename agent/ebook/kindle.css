@@ -1,0 +1,2 @@
+/* calibre flattens dark-mode media queries; use the darker ink for e-ink. */
+.commentary { color: #a83226 !important; }
