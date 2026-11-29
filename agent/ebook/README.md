@@ -1,6 +1,6 @@
 # 电子书制作
 
-脚本按回次读取 `ch/` 下的 Markdown，生成单回样书，书名为《脂砚斋重评石头记》。源文件格式遵循 [校对规则](../proofreading-rules.md)。以下命令在仓库根目录执行。
+脚本按回次读取 `ch/` 下的 Markdown，生成单回或多回样书，书名为《脂砚斋重评石头记》。源文件格式遵循 [校对规则](../proofreading-rules.md)。以下命令在仓库根目录执行。
 
 ## 构建
 
@@ -18,6 +18,15 @@ uv run --with pypandoc_binary python agent/ebook/build.py
 uv run --with pypandoc_binary python agent/ebook/build.py --chapter 002
 ebook-viewer tmp/ebook/hongloumeng-002.epub
 ```
+
+生成前三回合订样书并打开：
+
+```sh
+uv run --with pypandoc_binary python agent/ebook/build.py --chapter 001 002 003
+ebook-viewer tmp/ebook/hongloumeng-001-002-003.epub
+```
+
+多回样书按参数顺序编排，每回独立分章并列入目录。
 
 生成 Kindle AZW3：
 
