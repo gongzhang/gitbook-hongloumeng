@@ -28,6 +28,8 @@ open tmp/ebook/hongloumeng-001-002-003.epub
 
 多回样书按参数顺序编排，每回独立分章并列入目录。
 
+标题统一为「【第八回】 回目上联 回目下联」这种格式。`build.py` 在调用 Pandoc 前检查源文件首行的一级标题、回次括号及分隔空格；格式错误时停止构建，提示文件、行号、实际标题和要求的格式，由校对阶段修正源文件。检查通过后原样传入 Pandoc，正文标题、书内目录及阅读器目录由同一份标题生成；标题内的批语保留在正文，目录中去除。
+
 生成 Kindle AZW3：
 
 ```sh
@@ -51,6 +53,7 @@ ebook-convert tmp/ebook/hongloumeng-001.epub tmp/ebook/hongloumeng-001.azw3 \
 
 - 已在 macOS Books 验证夜间朱批、字号放大与重新分页；calibre EPUB 阅读器显示正常，AZW3 转换通过。Kindle 实机效果仍需设备验证。
 - 已在 macOS Books 实测第六回数字上角标及点击弹窗，异文内容完整；章末脚注文字由 Books 自动隐藏。calibre 弹窗也已实测，章末保留对应编号。
+- 合订样书生成后，对照各回正文标题、EPUB 导航目录（`nav.xhtml`）和 NCX 目录：回次格式、回目文字及顺序一致，目录不混入批语。
 - 尚未运行 EPUBCheck。
 
 [Apple Books 自定义文字颜色说明](https://help.apple.com/itc/booksassetguide/en.lproj/itc04314e64a.html)

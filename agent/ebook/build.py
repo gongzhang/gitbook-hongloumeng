@@ -15,13 +15,32 @@ parser.add_argument('--chapter', type=int, nargs='+', default=[1], help='按顺�
 args = parser.parse_args()
 chapters = [f'{number:03d}' for number in args.chapter]
 sources = [root / f'ch/{chapter}.md' for chapter in chapters]
+def validate_heading(source, text):
+    heading = text.splitlines()[0] if text else ''
+    # 标题内批语原位保留；检查回次、回目本身的格式。
+    plain_heading = re.sub(r'```【.*?】```', '', heading)
+    if not re.fullmatch(r'# 【第[一二三四五六七八九十百〇零两]+回】 [^\s]+ [^\s]+', plain_heading):
+        raise ValueError(
+            f'{source}:1: 章节标题格式错误\n'
+            f'实际：{heading!r}\n'
+            '要求：# 【第八回】 回目上联 回目下联（各处使用一个半角空格）'
+        )
+
+
+texts = []
 for source in sources:
     if not source.is_file():
         parser.error(f'章节不存在：{source}')
+    text = source.read_text()
+    try:
+        validate_heading(source, text)
+    except ValueError as error:
+        parser.error(str(error))
+    texts.append(text)
 chapter = '-'.join(chapters)
 output = Path(args.output).resolve() if args.output else root / f'tmp/ebook/hongloumeng-{chapter}.epub'
 output.parent.mkdir(parents=True, exist_ok=True)
-pypandoc.convert_text('\n\n'.join(source.read_text() for source in sources), 'epub3', format='markdown', outputfile=str(output), extra_args=[
+pypandoc.convert_text('\n\n'.join(texts), 'epub3', format='markdown', outputfile=str(output), extra_args=[
     '--lua-filter=' + str(root / 'agent/ebook/annotations.lua'),
     '--css=' + str(root / 'agent/ebook/book.css'),
     '--metadata=title:脂砚斋重评石头记',
