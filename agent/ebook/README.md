@@ -16,14 +16,14 @@ uv run --with pypandoc_binary python agent/ebook/build.py
 
 ```sh
 uv run --with pypandoc_binary python agent/ebook/build.py --chapter 002
-ebook-viewer tmp/ebook/hongloumeng-002.epub
+open tmp/ebook/hongloumeng-002.epub
 ```
 
 生成前三回合订样书并打开：
 
 ```sh
 uv run --with pypandoc_binary python agent/ebook/build.py --chapter 001 002 003
-ebook-viewer tmp/ebook/hongloumeng-001-002-003.epub
+open tmp/ebook/hongloumeng-001-002-003.epub
 ```
 
 多回样书按参数顺序编排，每回独立分章并列入目录。
@@ -39,6 +39,8 @@ ebook-convert tmp/ebook/hongloumeng-001.epub tmp/ebook/hongloumeng-001.azw3 \
 
 - `annotations.lua` 将源文件中的行内代码批语转换为 `commentary` 样式；`book.css` 控制 EPUB 排版，`kindle.css` 用于 calibre 转换。
 - 正文沿用阅读器字体、字号和行距；批语为正文的 `0.85em`，保持原位和【】。
+- 异文校注使用 Markdown 脚注，导出为数字上角标；保留 EPUB 3 的 `noteref` / `footnote` 语义供阅读器弹窗使用，保留章末脚注并显示对应编号；Apple Books 按其原生机制隐藏 `aside` 脚注并弹出内容，与朱批分开。
+- 脚注正文使用衬线字体、`0.85em` 字号与 `1.5` 行距；章末编号由 CSS `::before` 生成。已实测 Books 弹窗采用正文样式且仅显示原生标题编号，calibre 章末仍显示对应编号。
 - 正文首行缩进 `2em`；诗歌整体左缩进 `2em`，与正文首行对齐，随字号缩放。
 - 日间深朱色，夜间浅朱色；使用 Apple 官方保色类，避免 Books 夜间主题将朱批变白。
 - calibre 转换会展开夜间配色，Kindle 转换时用 `kindle.css` 恢复深朱色，保留相对字号。
@@ -48,6 +50,7 @@ ebook-convert tmp/ebook/hongloumeng-001.epub tmp/ebook/hongloumeng-001.azw3 \
 修改导出脚本或样式后，检查批语内容及原位顺序、诗歌换行，并在阅读器中查看朱批、字号调整和重新分页效果。批语及诗块数量以当前源文件为准。
 
 - 已在 macOS Books 验证夜间朱批、字号放大与重新分页；calibre EPUB 阅读器显示正常，AZW3 转换通过。Kindle 实机效果仍需设备验证。
+- 已在 macOS Books 实测第六回数字上角标及点击弹窗，异文内容完整；章末脚注文字由 Books 自动隐藏。calibre 弹窗也已实测，章末保留对应编号。
 - 尚未运行 EPUBCheck。
 
 [Apple Books 自定义文字颜色说明](https://help.apple.com/itc/booksassetguide/en.lproj/itc04314e64a.html)

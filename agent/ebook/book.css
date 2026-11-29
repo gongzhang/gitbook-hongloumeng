@@ -10,3 +10,9 @@ blockquote p { text-indent: 0; }
 @media (prefers-color-scheme: dark) {
   .commentary { color: #ef9989; }
 }
+
+/* Superscript links; retain native EPUB footnote behavior. */
+a.footnote-ref { vertical-align: super; font-size: 0.75em; line-height: 0; text-decoration: none; }
+aside[role="doc-footnote"] p { text-indent: 0; }
+
+.footnote-text::before { content: attr(data-note-number) ". "; }
