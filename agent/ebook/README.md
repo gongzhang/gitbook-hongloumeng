@@ -1,12 +1,23 @@
-# 第一回样书
+# 电子书制作
 
-生成 EPUB：
+脚本按回次读取 `ch/` 下的 Markdown，生成单回样书，书名为《脂砚斋重评石头记》。源文件格式遵循 [校对规则](../proofreading-rules.md)。以下命令在仓库根目录执行。
+
+## 构建
+
+生成 EPUB 3：
 
 ```sh
 uv run --with pypandoc_binary python agent/ebook/build.py
 ```
 
-默认输出 `tmp/ebook/hongloumeng-001.epub`，也可在命令末尾指定输出路径。
+默认生成第一回；用 `--chapter 002` 指定第二回。输出为 `tmp/ebook/hongloumeng-回次.epub`，也可通过位置参数指定输出路径。
+
+生成第二回并用 calibre 阅读器打开：
+
+```sh
+uv run --with pypandoc_binary python agent/ebook/build.py --chapter 002
+ebook-viewer tmp/ebook/hongloumeng-002.epub
+```
 
 生成 Kindle AZW3：
 
@@ -15,10 +26,19 @@ ebook-convert tmp/ebook/hongloumeng-001.epub tmp/ebook/hongloumeng-001.azw3 \
   --disable-font-rescaling --extra-css agent/ebook/kindle.css
 ```
 
+## 阅读样式
+
+- `annotations.lua` 将源文件中的行内代码批语转换为 `commentary` 样式；`book.css` 控制 EPUB 排版，`kindle.css` 用于 calibre 转换。
 - 正文沿用阅读器字体、字号和行距；批语为正文的 `0.85em`，保持原位和【】。
+- 正文首行缩进 `2em`；诗歌整体左缩进 `2em`，与正文首行对齐，随字号缩放。
 - 日间深朱色，夜间浅朱色；使用 Apple 官方保色类，避免 Books 夜间主题将朱批变白。
 - calibre 转换会展开夜间配色，Kindle 转换时用 `kindle.css` 恢复深朱色，保留相对字号。
+
+## 验证
+
+修改导出脚本或样式后，检查批语内容及原位顺序、诗歌换行，并在阅读器中查看朱批、字号调整和重新分页效果。批语及诗块数量以当前源文件为准。
+
 - 已在 macOS Books 验证夜间朱批、字号放大与重新分页；calibre EPUB 阅读器显示正常，AZW3 转换通过。Kindle 实机效果仍需设备验证。
-- EPUB 导出核对了 180 条批语及 9 个诗块，XML 可解析；未运行 EPUBCheck。
+- 尚未运行 EPUBCheck。
 
 [Apple Books 自定义文字颜色说明](https://help.apple.com/itc/booksassetguide/en.lproj/itc04314e64a.html)
