@@ -2,7 +2,7 @@
 
 ## 工作入口
 
-- 校对章节：先读 `agent/proofreading-rules.md`，遵循文字与格式约定；已核实、容易误改的特殊用字也积累在该文档。
+- 校对章节：先读 `agent/proofreading-rules.md`，遵循文字与格式约定；可跨章节复用的校对经验也积累在该文档。
 - 查找资料：见 `agent/sources.md`，维护下载地址、版本信息及便于定位的 PDF 页码。
 - 校对进度：见 `agent/progress.md`，随实际进度更新。
 - 校对完成：按 `agent/review-rules.md` 分批 review，并完成全章检查。
