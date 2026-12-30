@@ -1,10 +1,18 @@
 # 电子书制作
 
-脚本按回次读取 `ch/` 下的 Markdown，生成单回或多回样书，书名为《脂砚斋重评石头记》。源文件格式遵循 [校对规则](../proofreading-rules.md)。以下命令在仓库根目录执行。
+脚本按回次读取 `ch/` 下的 Markdown，生成八十回合订本或选回样书，书名为《脂砚斋重评石头记》。源文件格式遵循 [校对规则](../proofreading-rules.md)。以下命令在仓库根目录执行。
 
 ## 构建
 
-生成 EPUB 3：
+生成八十回 EPUB 3 合订本：
+
+```sh
+uv run --with pypandoc_binary python agent/ebook/build.py --book
+```
+
+输出为 `tmp/ebook/脂砚斋重评石头记.epub`，依次为封面、扉页、前言、戚蓼生序、甲戌本凡例、章回目录、第一至八十回。封面和前言分别取自 `agent/ebook/cover.png` 和 `agent/ebook/foreword.md`。目录直接使用 EPUB 导航页，按正文标题生成，去除批语和脚注标记。回目有改动时同步维护仓库的 `SUMMARY.md` 和 `catalogue.md`。
+
+生成选回样书：
 
 ```sh
 uv run --with pypandoc_binary python agent/ebook/build.py
@@ -28,7 +36,7 @@ open tmp/ebook/hongloumeng-001-002-003.epub
 
 多回样书按参数顺序编排，每回独立分章并列入目录。
 
-标题统一为「【第八回】 回目上联 回目下联」这种格式。`build.py` 在调用 Pandoc 前检查源文件首行的一级标题、回次括号及分隔空格；格式错误时停止构建，提示文件、行号、实际标题和要求的格式，由校对阶段修正源文件。检查通过后原样传入 Pandoc，正文标题、书内目录及阅读器目录由同一份标题生成；标题内的批语保留在正文，目录中去除。
+标题统一为「【第八回】 回目上联 回目下联」这种格式。`build.py` 在调用 Pandoc 前检查源文件首行的一级标题、回次括号及分隔空格；格式错误时停止构建，提示文件、行号、实际标题和要求的格式，由校对阶段修正源文件。检查通过后传入 Pandoc，合订本为各章添加固定跳转标识，正文标题、书内目录及阅读器目录由同一份标题生成；标题内的批语保留在正文，目录中去除。
 
 生成 Kindle AZW3：
 
@@ -54,6 +62,14 @@ ebook-convert tmp/ebook/hongloumeng-001.epub tmp/ebook/hongloumeng-001.azw3 \
 - 已在 macOS Books 验证夜间朱批、字号放大与重新分页；calibre EPUB 阅读器显示正常，AZW3 转换通过。Kindle 实机效果仍需设备验证。
 - 已在 macOS Books 实测第六回数字上角标及点击弹窗，异文内容完整；章末脚注文字由 Books 自动隐藏。calibre 弹窗也已实测，章末保留对应编号。
 - 合订样书生成后，对照各回正文标题、EPUB 导航目录（`nav.xhtml`）和 NCX 目录：回次格式、回目文字及顺序一致，目录不混入批语。
-- 尚未运行 EPUBCheck。
+- 八十回合订本已通过 EPUBCheck 5.4.0 和 calibre 9.21 书籍检查。macOS 上 calibre 9.18 的 `calibre-debug` 在检查 CSS 时曾多次崩溃。命令行验证优先使用 EPUBCheck，以下命令通过 uv 提供 Java 运行环境。
+
+```sh
+uv run --with epubcheck==5.4.0 --with jdk4py python -c '
+import sys, jdk4py, epubcheck
+epubcheck.const.JAVA = str(jdk4py.JAVA)
+sys.exit(not epubcheck.validate(sys.argv[1]))
+' 'tmp/ebook/脂砚斋重评石头记.epub'
+```
 
 [Apple Books 自定义文字颜色说明](https://help.apple.com/itc/booksassetguide/en.lproj/itc04314e64a.html)

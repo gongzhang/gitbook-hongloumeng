@@ -11,8 +11,12 @@ from xml.sax.saxutils import escape
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser(description='生成 EPUB 样书')
 parser.add_argument('output', nargs='?', help='输出 EPUB 路径')
-parser.add_argument('--chapter', type=int, nargs='+', default=[1], help='按顺序输入一个或多个回次，默认 1')
+selection = parser.add_mutually_exclusive_group()
+selection.add_argument('--chapter', type=int, nargs='+', default=[1], help='按顺序输入一个或多个回次，默认 1')
+selection.add_argument('--book', action='store_true', help='含卷首和八十回正文的脂评本')
 args = parser.parse_args()
+if args.book:
+    args.chapter = range(1, 81)
 chapters = [f'{number:03d}' for number in args.chapter]
 sources = [root / f'ch/{chapter}.md' for chapter in chapters]
 def validate_heading(source, text):
@@ -37,17 +41,26 @@ for source in sources:
     except ValueError as error:
         parser.error(str(error))
     texts.append(text)
-chapter = '-'.join(chapters)
-output = Path(args.output).resolve() if args.output else root / f'tmp/ebook/hongloumeng-{chapter}.epub'
+if args.book:
+    front = ['agent/ebook/foreword.md', 'prologue.md', 'notes.md']
+    texts[:0] = [(root / name).read_text() for name in front]
+    # 固定锚点，回目中的批语、脚注或标点变化不影响跳转。
+    anchors = [Path(name).stem for name in front] + ['chapter-' + n for n in chapters]
+    for i, anchor in enumerate(anchors):
+        heading, body = texts[i].split('\n', 1)
+        texts[i] = f'{heading} {{#{anchor}}}\n{body}'
+filename = '脂砚斋重评石头记' if args.book else 'hongloumeng-' + '-'.join(chapters)
+output = Path(args.output).resolve() if args.output else root / f'tmp/ebook/{filename}.epub'
 output.parent.mkdir(parents=True, exist_ok=True)
 pypandoc.convert_text('\n\n'.join(texts), 'epub3', format='markdown', outputfile=str(output), extra_args=[
+    *(['--epub-cover-image=' + str(root / 'agent/ebook/cover.png')] if args.book else []),
     '--lua-filter=' + str(root / 'agent/ebook/annotations.lua'),
     '--css=' + str(root / 'agent/ebook/book.css'),
     '--metadata=title:脂砚斋重评石头记',
     '--metadata=author:曹雪芹',
     '--metadata=lang:zh-CN',
-    '--metadata=description:排版样书；脂批原位穿插，朱色相对字号。',
-    '--epub-title-page=false',
+    '--metadata=description:' + ('脂评本八十回，附戚蓼生序、甲戌本凡例及异文校注。' if args.book else '排版样书；脂批原位穿插，朱色相对字号。'),
+    '--epub-title-page=' + ('true' if args.book else 'false'),
     '--toc', '--toc-depth=1', '--split-level=1',
 ])
 # 目录保留纯回目；标题内的原位批语仍保留在章节正文中。
@@ -63,8 +76,21 @@ with zipfile.ZipFile(output) as epub:
                         title_notes.append(''.join(span.itertext()))
 with zipfile.ZipFile(output, 'w') as epub:
     for item, data in entries:
-        if item.filename.endswith('nav.xhtml'):
+        if args.book and item.filename.endswith('.opf'):
+            # 将阅读器目录同时用作凡例之后的章回目录。
+            ET.register_namespace('', 'http://www.idpf.org/2007/opf')
+            package = ET.fromstring(data)
+            spine = package.find('{*}spine')
+            nav = spine.find('{*}itemref[@idref="nav"]')
+            spine.remove(nav)
+            first_chapter = f'ch{len(front) + 1:03d}_xhtml'
+            spine.insert(list(spine).index(spine.find(f'{{*}}itemref[@idref="{first_chapter}"]')), nav)
+            data = ET.tostring(package, encoding='utf-8', xml_declaration=True)
+        elif item.filename.endswith('nav.xhtml'):
             text = data.decode('utf-8')
+            if args.book:
+                text = re.sub(r'(<h1 id="toc-title">).*?</h1>', r'\1章回目录</h1>', text)
+                text = text.replace('>Table of Contents<', '>章回目录<').replace('>Title Page<', '>扉页<').replace('>Cover<', '>封面<')
             text = re.sub(r'<span\b[^>]*class="[^"]*\bcommentary\b[^"]*"[^>]*>.*?</span>', '', text, flags=re.S)
             data = text.encode('utf-8')
         elif item.filename.endswith('.ncx'):
@@ -74,6 +100,7 @@ with zipfile.ZipFile(output, 'w') as epub:
             data = text.encode('utf-8')
         if item.filename.endswith('.xhtml'):
             text = data.decode('utf-8')
+            text = re.sub(r'<style>\s*</style>', '', text)
             text = re.sub(
                 r'(<aside\b[^>]*id="fn([0-9]+)"[^>]*>\s*<p>)',
                 lambda m: m[1][:-3] + '<p class="footnote-text" data-note-number="' + m[2] + '" style="font-family: serif; font-size: 0.85em; line-height: 1.5;">',
